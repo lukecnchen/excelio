@@ -13,6 +13,11 @@ dependencies = ["openpyxl"]
 [tool.setuptools.packages.find]
 include = ["excelio*"]
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Make the excelio package importable from the project root.
+pythonpath = ["."]
+
 [tool.ruff]
 line-length = 79
 indent-width = 4
