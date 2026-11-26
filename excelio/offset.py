@@ -4,15 +4,28 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from enum import Enum
 from typing import (
     Final,
     overload,
 )
 
 
+# re.ASCII keeps \s from matching Unicode spaces such as U+3000.
 _TERM_PATTERN: Final[re.Pattern[str]] = re.compile(
-    r"\s*(?P<axis>row|col)\s*=\s*(?P<amount>-?[0-9]+)\s*"
+    r"\s*(?P<axis>row|col)\s*=\s*(?P<amount>-?[0-9]+)\s*",
+    re.ASCII,
 )
+
+
+class _Missing(Enum):
+    """Marker type for an argument that was not passed."""
+
+    TOKEN = 0
+
+
+# A dedicated default tells an omitted argument apart from None.
+_MISSING: Final = _Missing.TOKEN
 
 
 @dataclass(frozen=True, init=False)
@@ -31,7 +44,7 @@ class Offset:
     an axis (``row`` or ``col``), an equals sign, and an integer that
     may start with a minus sign. The integer is a relative movement,
     not a position. An omitted axis is 0, and each axis may appear at
-    most once. Whitespace is allowed around every part, but not
+    most once. ASCII whitespace is allowed around every part, but not
     between the minus sign and the digits.
 
     Examples:
@@ -61,8 +74,8 @@ class Offset:
     def __init__(
         self,
         *sources: str | Offset,
-        row: int | None = None,
-        col: int | None = None,
+        row: int | _Missing = _MISSING,
+        col: int | _Missing = _MISSING,
     ) -> None:
         """
         Initialize an offset.
@@ -85,7 +98,7 @@ class Offset:
                     "at most one positional argument is allowed; "
                     "pass integers as row= and col="
                 )
-            if row is not None or col is not None:
+            if row is not _MISSING or col is not _MISSING:
                 raise TypeError(
                     "row and col cannot be combined with a positional argument"
                 )
@@ -101,8 +114,8 @@ class Offset:
                     "pass integers as row= and col="
                 )
         else:
-            row_value = 0 if row is None else self._require_int("row", row)
-            col_value = 0 if col is None else self._require_int("col", col)
+            row_value = 0 if row is _MISSING else self._require_int("row", row)
+            col_value = 0 if col is _MISSING else self._require_int("col", col)
 
         # The dataclass is frozen, so normal assignment is blocked.
         object.__setattr__(self, "row", row_value)
