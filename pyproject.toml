@@ -12,3 +12,44 @@ dependencies = ["openpyxl"]
 
 [tool.setuptools.packages.find]
 include = ["excelio*"]
+
+[tool.ruff]
+line-length = 79
+indent-width = 4
+
+[tool.ruff.format]
+indent-style = "space"
+quote-style = "double"
+line-ending = "lf"
+skip-magic-trailing-comma = false
+
+[tool.ruff.lint]
+extend-select = [
+    "ANN",    # type annotations
+    "D",      # docstrings
+    "D213",   # multi-line summary starts on the second line
+    "E501",   # code line length
+    "I",      # import order
+    "N",      # naming conventions
+    "TID251", # banned APIs
+    "W",      # whitespace and docstring line length (W505)
+]
+ignore = [
+    "D212",   # conflicts with D213
+]
+
+[tool.ruff.lint.pycodestyle]
+max-doc-length = 72
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+lines-after-imports = 2
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sys.path".msg = "Modifying sys.path is not allowed in the excelio package."
+
+[tool.ruff.lint.per-file-ignores]
+# Examples may use sys.path.append before importing.
+"examples/**" = ["TID251"]
