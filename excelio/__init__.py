@@ -3,11 +3,13 @@
 __all__ = [
     "CellCursor",
     "CellData",
+    "CellDataTree",
     "Coordinate",
     "Offset",
 ]
 
 from .cell_cursor import CellCursor
 from .cell_data import CellData
+from .cell_data_tree import CellDataTree
 from .coordinate import Coordinate
 from .offset import Offset

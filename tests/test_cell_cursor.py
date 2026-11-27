@@ -515,10 +515,11 @@ def test_unsupported_value_is_rejected(
     prepared: Worksheet,
     value: object,
 ) -> None:
-    """A value that a cell cannot hold changes nothing."""
+    """A value of an unsupported type changes nothing."""
     before = _snapshot(prepared, "A1")
+    expected = f"^a cell cannot store a {type(value).__name__}$"
 
-    with pytest.raises(ValueError, match="Cannot convert"):
+    with pytest.raises(TypeError, match=expected):
         CellCursor(prepared, "A1").write(value)
 
     assert _snapshot(prepared, "A1") == before
@@ -573,6 +574,37 @@ def test_rejected_number_creates_no_cell(sheet: Worksheet) -> None:
         CellCursor(sheet, "Z99").write(float("nan"))
 
     assert _cell_count(sheet) == 0
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        datetime.datetime(2025, 1, 1, 8, tzinfo=datetime.UTC),
+        datetime.datetime(
+            2025,
+            1,
+            1,
+            tzinfo=datetime.timezone(datetime.timedelta(hours=8)),
+        ),
+        datetime.time(8, 30, tzinfo=datetime.UTC),
+    ],
+    ids=["utc-datetime", "offset-datetime", "utc-time"],
+)
+@pytest.mark.parametrize("wrapped", [False, True], ids=["plain", "data"])
+def test_time_zone_is_rejected(
+    prepared: Worksheet,
+    value: datetime.datetime | datetime.time,
+    wrapped: bool,
+) -> None:
+    """Such a workbook could not be saved, so nothing is written."""
+    before = _snapshot(prepared, "A1")
+    data = CellData(value=value, font=Font(italic=True)) if wrapped else value
+
+    with pytest.raises(ValueError, match="cannot store a time zone"):
+        CellCursor(prepared, "A1").write(data)
+
+    assert _snapshot(prepared, "A1") == before
+    _reload(prepared.parent)
 
 
 @pytest.mark.parametrize(
@@ -980,7 +1012,7 @@ def test_bad_value_with_good_styles_changes_nothing(
     before = _snapshot(prepared, "A1")
     data = CellData(value=[1], font=Font(italic=True), hyperlink=_LINK)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         CellCursor(prepared, "A1").write(data)
 
     assert _snapshot(prepared, "A1") == before
@@ -991,7 +1023,7 @@ def test_bad_value_with_good_styles_changes_nothing(
     [
         (CellData(custom=1), AttributeError),
         (CellData(font="red"), TypeError),
-        (CellData(value=[1]), ValueError),
+        (CellData(value=[1]), TypeError),
         (CellData(value="bad\x01"), ValueError),
     ],
     ids=["unknown", "type", "value", "character"],
