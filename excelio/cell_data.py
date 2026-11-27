@@ -83,9 +83,9 @@ class CellData:
     items. Rich text is the exception and is copied deeply. A value
     that cannot be copied is rejected.
 
-    Besides attribute access, ``in``, ``len``, ``del``, ``==``, and
-    ``repr`` are supported. An empty ``CellData`` is false. Instances
-    are not hashable.
+    Besides attribute access, ``in``, ``len``, ``del``, and ``repr``
+    are supported. An empty ``CellData`` is false. Instances are not
+    compared by content, so ``==`` is true only for the same object.
 
     Examples:
         >>> data = CellData(value="Hello")
@@ -180,15 +180,6 @@ class CellData:
         """Return the number of attributes that are set."""
         return len(self._attributes)
 
-    def __eq__(self, other: object) -> bool:
-        """Compare the attribute names and values, ignoring order."""
-        if not isinstance(other, CellData):
-            return NotImplemented
-        return self._attributes.keys() == other._attributes.keys() and all(
-            self._values_equal(value, other._attributes[name])
-            for name, value in self._attributes.items()
-        )
-
     def __repr__(self) -> str:
         """Return a representation such as ``CellData(value=1)``."""
         arguments = ", ".join(
@@ -269,7 +260,7 @@ class CellData:
 
     @staticmethod
     def _values_equal(first: object, second: object) -> bool:
-        """Compare two values, allowing for two openpyxl quirks."""
+        """Compare two values, allowing for openpyxl quirks."""
         # Comment.__eq__ raises AttributeError for a non-comment.
         if isinstance(first, Comment) != isinstance(second, Comment):
             return False

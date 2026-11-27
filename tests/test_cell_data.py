@@ -32,7 +32,6 @@ from openpyxl.styles import (
     Side,
 )
 from openpyxl.workbook import Workbook
-from openpyxl.worksheet.formula import ArrayFormula
 from openpyxl.worksheet.worksheet import Worksheet
 
 import excelio
@@ -99,6 +98,11 @@ def _reload(workbook: Workbook, **options: bool) -> Workbook:
     workbook.save(stream)
     stream.seek(0)
     return openpyxl.load_workbook(stream, **options)
+
+
+def _contents(data: CellData) -> list[tuple[str, object]]:
+    """Return the names and values, since CellData has no ==."""
+    return list(data.items())
 
 
 def _rich_text() -> CellRichText:
@@ -228,7 +232,7 @@ def test_forbidden_name_cannot_be_assigned(name: str) -> None:
     with pytest.raises(AttributeError, match="cannot be used"):
         setattr(data, name, 2)
 
-    assert data == CellData(value=1)
+    assert _contents(data) == [("value", 1)]
     assert type(data) is CellData
 
 
@@ -240,7 +244,7 @@ def test_forbidden_name_cannot_be_deleted(name: str) -> None:
     with pytest.raises(AttributeError):
         delattr(data, name)
 
-    assert data == CellData(value=1)
+    assert _contents(data) == [("value", 1)]
     assert callable(data.copy)
 
 
@@ -321,7 +325,6 @@ def test_none_value_differs_from_no_value() -> None:
     assert "value" in data
     assert data.value is None
     assert len(data) == 1
-    assert data != CellData()
 
 
 def test_assignment_adds_and_replaces_attributes() -> None:
@@ -471,18 +474,17 @@ def test_truth_value_reflects_whether_anything_is_set() -> None:
 @pytest.mark.parametrize(
     "operation",
     [
-        hash,
         iter,
         lambda data: data["value"],
         lambda data: data < CellData(),
         lambda data: data + CellData(),
     ],
-    ids=["hash", "iter", "subscript", "ordering", "addition"],
+    ids=["iter", "subscript", "ordering", "addition"],
 )
 def test_unsupported_operation_raises(
     operation: Callable[[CellData], object],
 ) -> None:
-    """CellData is not a dict and is not hashable."""
+    """CellData does not behave like a dict or a number."""
     with pytest.raises(TypeError):
         operation(CellData(value=1))
 
@@ -490,96 +492,15 @@ def test_unsupported_operation_raises(
 # Equality
 
 
-def test_equality_ignores_order() -> None:
-    """The same names and values are equal in any order."""
-    assert CellData(a=1, b=2) == CellData(b=2, a=1)
+def test_equality_is_identity() -> None:
+    """Content is not compared: only the same object is equal."""
+    data = CellData(value=1)
+    same = data
 
-
-@pytest.mark.parametrize(
-    "other",
-    [
-        CellData(),
-        CellData(value=2),
-        CellData(other=1),
-        CellData(value=1, other=1),
-        CellData(value="1"),
-        {"value": 1},
-        1,
-        None,
-    ],
-    ids=repr,
-)
-def test_different_data_is_not_equal(other: object) -> None:
-    """Names, values, and the type all matter."""
-    assert CellData(value=1) != other
-
-
-def test_equal_styles_make_equal_data() -> None:
-    """Style objects are compared by content."""
-    first = CellData(font=Font(color=_RED))
-
-    assert first == CellData(font=Font(color=_RED))
-    assert first != CellData(font=Font(color=_BLUE))
-
-
-def test_missing_and_empty_sides_are_equal() -> None:
-    """Both spellings of a border without lines compare equal."""
-    first = CellData(border=Border())
-    second = CellData(border=Border(left=Side(), top=Side()))
-
-    assert first == second
-    assert first != CellData(border=Border(left=Side(style="thin")))
-    assert first != CellData(border=None)
-
-
-def test_comparing_borders_does_not_change_them() -> None:
-    """The stored border keeps its missing sides."""
-    data = CellData(border=Border())
-
-    assert data == CellData(border=Border(left=Side()))
-    assert data.border.left is None
-
-
-def test_equality_returns_not_implemented_for_other_types() -> None:
-    """Comparison defers to Python for unknown types."""
-    assert CellData().__eq__({}) is NotImplemented
-
-
-@pytest.mark.parametrize("other", [None, "note", 1, ""], ids=repr)
-def test_comment_compared_with_a_non_comment_is_unequal(
-    other: object,
-) -> None:
-    """This must not raise, although Comment.__eq__ itself would."""
-    with_comment = CellData(comment=Comment("note", "author"))
-    without_comment = CellData(comment=other)
-
-    assert with_comment != without_comment
-    assert without_comment != with_comment
-    # == is tested on its own because it uses a different path.
-    assert not with_comment == without_comment  # noqa: SIM201
-    assert not without_comment == with_comment  # noqa: SIM201
-
-
-def test_comments_are_compared_by_content() -> None:
-    """Two comments with the same text and author are equal."""
-    first = CellData(comment=Comment("note", "author"))
-
-    assert first == CellData(comment=Comment("note", "author"))
-    assert first != CellData(comment=Comment("other", "author"))
-
-
-def test_the_same_nan_object_is_equal_like_in_a_dict() -> None:
-    """An identical object is equal even if == says otherwise."""
-    nan = float("nan")
-
-    assert CellData(value=nan) == CellData(value=nan)
-
-
-def test_array_formulas_are_never_equal_to_their_copies() -> None:
-    """Pin current behavior: ArrayFormula has no content equality."""
-    data = CellData(value=ArrayFormula("A1:A2", "=B1:B2"))
-
+    assert data == same
+    assert data != CellData(value=1)
     assert data != data.copy()
+    assert CellData() != CellData()
 
 
 # Representation
@@ -699,7 +620,7 @@ def test_copies_are_equal_and_independent(
     result = duplicate(original)
 
     assert type(result) is CellData
-    assert result == original
+    assert _contents(result) == _contents(original)
     assert result is not original
     assert result.font is not original.font
 
@@ -738,7 +659,7 @@ def test_empty_data_can_be_copied_and_then_used(
 
     result.value = 1
 
-    assert result == CellData(value=1)
+    assert _contents(result) == [("value", 1)]
 
 
 @pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
@@ -752,7 +673,7 @@ def test_pickle_round_trip(original: CellData, protocol: int) -> None:
     restored = pickle.loads(pickle.dumps(original, protocol))
 
     assert type(restored) is CellData
-    assert restored == original
+    assert _contents(restored) == _contents(original)
     restored.extra = 1
     assert "extra" not in original
 
@@ -767,7 +688,9 @@ def test_data_read_from_a_cell_can_be_pickled(
 
     restored = pickle.loads(pickle.dumps(original, protocol))
 
-    assert restored == original
+    assert _contents(restored) == _contents(original)
+    # Hyperlink.__eq__ in openpyxl does not look at the target.
+    assert restored.hyperlink.target == original.hyperlink.target
 
 
 # Reading from a cell
@@ -775,8 +698,8 @@ def test_data_read_from_a_cell_can_be_pickled(
 
 def test_blank_cell_gives_empty_data(sheet: Worksheet) -> None:
     """A blank cell is the same as no arguments."""
-    assert CellData(sheet["B3"]) == CellData()
-    assert CellData(sheet["XFD1048576"]) == CellData()
+    assert len(CellData(sheet["B3"])) == 0
+    assert len(CellData(sheet["XFD1048576"])) == 0
 
 
 def test_every_attribute_is_read_in_order(styled_cell: Cell) -> None:
@@ -816,7 +739,8 @@ def test_reading_twice_gives_equal_independent_data(
     first = CellData(styled_cell)
     second = CellData(styled_cell)
 
-    assert first == second
+    assert _contents(first) == _contents(second)
+    assert first.hyperlink.target == second.hyperlink.target
     assert first.font is not second.font
 
 
@@ -936,7 +860,7 @@ def test_explicit_default_style_is_left_out(sheet: Worksheet) -> None:
     cell.number_format = "General"
     cell.protection = Protection()
 
-    assert CellData(cell) == CellData()
+    assert len(CellData(cell)) == 0
 
 
 @pytest.mark.parametrize(
@@ -957,7 +881,7 @@ def test_border_without_lines_is_left_out(
     """A border that draws nothing counts as the default."""
     sheet["A1"].border = border
 
-    assert CellData(sheet["A1"]) == CellData()
+    assert len(CellData(sheet["A1"])) == 0
 
 
 @pytest.mark.parametrize("side", _SIDE_NAMES)
@@ -1027,9 +951,9 @@ def test_merged_cells_are_read(sheet: Worksheet) -> None:
     sheet.merge_cells("A3:C3")
 
     assert isinstance(sheet["B3"], MergedCell)
-    assert CellData(sheet["A3"]) == CellData(value="Hi")
-    assert CellData(sheet["B3"]) == CellData()
-    assert CellData(sheet["C3"]) == CellData()
+    assert _contents(CellData(sheet["A3"])) == [("value", "Hi")]
+    assert len(CellData(sheet["B3"])) == 0
+    assert len(CellData(sheet["C3"])) == 0
 
 
 def test_styled_merged_cell_keeps_its_style(sheet: Worksheet) -> None:
@@ -1055,7 +979,7 @@ def test_loaded_workbook_is_read_correctly(styled_cell: Cell) -> None:
     assert data.value == "text"
     assert data.font.color.rgb == _RED
     assert data.comment.text == "note"
-    assert CellData(workbook.active["Z9"]) == CellData()
+    assert len(CellData(workbook.active["Z9"])) == 0
 
 
 def test_template_default_font_is_not_reported() -> None:
@@ -1067,7 +991,7 @@ def test_template_default_font_is_not_reported() -> None:
     loaded = _reload(workbook).active
 
     assert list(CellData(loaded["A1"]).keys()) == ["border"]
-    assert CellData(loaded["Z9"]) == CellData()
+    assert len(CellData(loaded["Z9"])) == 0
 
 
 def test_rich_text_from_a_loaded_workbook_is_copied() -> None:
