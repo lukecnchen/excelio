@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import math
-from decimal import Decimal
 from typing import Final
 
-from openpyxl.cell.cell import Cell
 from openpyxl.comments import Comment
 from openpyxl.styles import (
     Alignment,
@@ -15,10 +12,10 @@ from openpyxl.styles import (
     Protection,
 )
 from openpyxl.styles.fills import Fill
-from openpyxl.utils.exceptions import IllegalCharacterError
 from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.worksheet.worksheet import Worksheet
 
+from ._internal.cell_value import check_cell_value
 from .cell_data import CellData
 from .coordinate import Coordinate
 from .offset import Offset
@@ -188,11 +185,13 @@ class CellCursor:
         Raises:
             AttributeError: If ``data`` holds an attribute that a cell
                 does not support and ``ignore_unknown`` is false.
-            TypeError: If an attribute has an unsupported type, or if
-                ``ignore_unknown`` is not a bool.
+            TypeError: If the value or another attribute has an
+                unsupported type, or if ``ignore_unknown`` is not a
+                bool.
             ValueError: If the cell is part of a merged range but is
                 not its top-left cell, or if the value cannot be
-                stored in a cell. NaN and infinity cannot be stored.
+                stored in a cell, such as NaN, infinity, a time with a
+                time zone, or a string with an illegal character.
         """
         if not isinstance(ignore_unknown, bool):
             raise TypeError(
@@ -222,7 +221,7 @@ class CellCursor:
             # Reading sheet[...] would create the cell, so stop here.
             return
         if "value" in snapshot:
-            self._check_value(snapshot.value)
+            check_cell_value(snapshot.value)
 
         cell = self._sheet[self._coordinate]
         for name in names:
@@ -243,22 +242,6 @@ class CellCursor:
                 raise TypeError(
                     f"{name} must be {expected}, not {type(value).__name__}"
                 )
-
-    def _check_value(self, value: object) -> None:
-        """Raise ValueError if a value cannot be stored in a cell."""
-        # openpyxl accepts NaN and infinity, but they are empty after
-        # the file is saved and loaded again.
-        if (isinstance(value, float) and not math.isfinite(value)) or (
-            isinstance(value, Decimal) and not value.is_finite()
-        ):
-            raise ValueError(f"a cell cannot store {value!r}")
-        # openpyxl checks a value only when it is assigned. A cell that
-        # is not on the sheet tries it without side effects.
-        try:
-            Cell(self._sheet).value = value
-        except IllegalCharacterError as error:
-            # This openpyxl error is not a subclass of ValueError.
-            raise ValueError(str(error)) from error
 
     def _check_not_merged(self) -> None:
         """Raise ValueError unless the target can hold a value."""
