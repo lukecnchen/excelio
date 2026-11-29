@@ -12,7 +12,6 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from .cell_cursor import CellCursor
 from .cell_data import CellData
-from .cell_data_tree import CellDataTree
 from .coordinate import Coordinate
 from .offset import Offset
 
@@ -207,10 +206,13 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
         """
         Check that ``write`` would succeed, without writing anything.
 
-        The arguments and the errors are those of ``write``.
+        The arguments and the errors are those of ``write``. Only the
+        values that have a matching cursor are read and checked.
+        Anything under a key that is skipped is not looked at.
 
         Args:
-            data: A ``CellDataTree``, or a mapping that can become one.
+            data: A ``CellDataTree`` or any other mapping with the
+                same nesting. Each leaf is a ``CellData`` or a value.
             ignore_extra: If true, keys of ``data`` that the tree does
                 not have are skipped instead of raising an error.
             ignore_missing: If true, keys of the tree that ``data``
@@ -221,16 +223,16 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
 
         Raises:
             TypeError: If ``data`` is not a mapping, if a flag is not a
-                bool, or if ``data`` has a subtree where the tree has
+                bool, if a key is not a string and ``ignore_extra`` is
+                false, or if ``data`` has a subtree where the tree has
                 a cursor, or the other way round.
             ValueError: If ``data`` has an extra key and
                 ``ignore_extra`` is false, or misses a key and
                 ``ignore_missing`` is false.
             AttributeError: As for ``CellCursor.check_write``.
 
-            Errors of ``CellCursor.check_write`` and of
-            ``CellDataTree`` are raised unchanged, with a note that
-            names the key.
+            Errors of ``CellCursor.check_write`` are raised unchanged,
+            with a note that names the key.
         """
         self._plan(data, ignore_extra, ignore_missing, ignore_unknown)
 
@@ -251,7 +253,7 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
         one wins.
 
         Args:
-            data: A ``CellDataTree``, or a mapping that can become one.
+            data: As described in ``check_write``.
             ignore_extra: As described in ``check_write``.
             ignore_missing: As described in ``check_write``.
             ignore_unknown: As described in ``check_write``.
@@ -381,22 +383,18 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
                 raise TypeError(
                     f"{name} must be a bool, not {type(flag).__name__}"
                 )
-        if isinstance(data, CellDataTree):
-            tree = data
-        elif isinstance(data, Mapping):
-            tree = CellDataTree(data)
-        else:
+        if not isinstance(data, Mapping):
             raise TypeError(
                 "data must be a CellDataTree or a mapping, "
                 f"not {type(data).__name__}"
             )
         plan: list[tuple[CellCursor, CellData]] = []
-        self._match(tree, (), plan, **flags)
+        self._match(data, (), plan, **flags)
         return plan
 
     def _match(
         self,
-        data: CellDataTree,
+        data: Mapping[object, object],
         path: tuple[str, ...],
         plan: list[tuple[CellCursor, CellData]],
         *,
@@ -407,6 +405,13 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
         """Pair one level of data with this level of cursors."""
         if not ignore_extra:
             for key in data:
+                if not isinstance(key, str):
+                    error = TypeError(
+                        f"keys must be str, not {type(key).__name__}"
+                    )
+                    if path:
+                        error.add_note(f"while checking {_describe(path)}")
+                    raise error
                 if key not in self._items:
                     raise ValueError(
                         f"{_describe((*path, key))} is not in the cursor "
@@ -423,7 +428,7 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
                 continue
             item = data[key]
             if isinstance(target, CellCursorTree):
-                if not isinstance(item, CellDataTree):
+                if not isinstance(item, Mapping):
                     raise TypeError(
                         f"{_describe(here)} is a subtree of cursors "
                         "but a single cell of data"
@@ -437,7 +442,7 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
                     ignore_unknown=ignore_unknown,
                 )
                 continue
-            if isinstance(item, CellDataTree):
+            if isinstance(item, Mapping):
                 raise TypeError(
                     f"{_describe(here)} is a single cursor "
                     "but a subtree of data"
