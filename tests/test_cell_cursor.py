@@ -1068,6 +1068,154 @@ def test_empty_data_keeps_an_existing_cell(prepared: Worksheet) -> None:
     assert _snapshot(prepared, "A1") == before
 
 
+# Checking without writing
+
+
+# check_write and write raise only these errors.
+_WRITE_ERRORS: Final[tuple[type[Exception], ...]] = (
+    AttributeError,
+    TypeError,
+    ValueError,
+)
+
+_BAD_WRITES: Final[dict[str, tuple[object, dict[str, object]]]] = {
+    "unknown": (CellData(value="v", custom=1), {}),
+    "type": (CellData(value="v", font="red"), {}),
+    "unsupported-value": ([1], {}),
+    "nan": (float("nan"), {}),
+    "character": ("bad\x01", {}),
+    "time-zone": (datetime.time(1, tzinfo=datetime.UTC), {}),
+    "flag": ("v", {"ignore_unknown": 1}),
+}
+
+
+@pytest.mark.parametrize(
+    ("data", "options"),
+    _BAD_WRITES.values(),
+    ids=_BAD_WRITES,
+)
+def test_check_write_raises_exactly_like_write(
+    prepared: Worksheet,
+    data: object,
+    options: dict[str, object],
+) -> None:
+    """Both methods raise the same error with the same message."""
+    cursor = CellCursor(prepared, "A1")
+    before = _snapshot(prepared, "A1")
+
+    with pytest.raises(_WRITE_ERRORS) as checked:
+        cursor.check_write(data, **options)
+    with pytest.raises(_WRITE_ERRORS) as written:
+        cursor.write(data, **options)
+
+    assert type(checked.value) is type(written.value)
+    assert str(checked.value) == str(written.value)
+    assert _snapshot(prepared, "A1") == before
+
+
+@pytest.mark.parametrize(
+    ("data", "options"),
+    _BAD_WRITES.values(),
+    ids=_BAD_WRITES,
+)
+def test_failed_check_creates_no_cell(
+    sheet: Worksheet,
+    data: object,
+    options: dict[str, object],
+) -> None:
+    """A rejected check leaves the sheet untouched."""
+    with pytest.raises(_WRITE_ERRORS):
+        CellCursor(sheet, "Z99").check_write(data, **options)
+
+    assert _cell_count(sheet) == 0
+
+
+@pytest.mark.parametrize(
+    ("data", "options"),
+    [
+        ("v", {}),
+        (None, {}),
+        (CellData(), {}),
+        (CellData(value="v", font=Font(bold=True), hyperlink=_LINK), {}),
+        (CellData(value="v", custom=1), {"ignore_unknown": True}),
+    ],
+    ids=["plain", "none", "empty", "styled", "ignored"],
+)
+def test_successful_check_changes_nothing(
+    prepared: Worksheet,
+    data: object,
+    options: dict[str, object],
+) -> None:
+    """A check that passes writes nothing and creates no cell."""
+    before = _snapshot(prepared, "A1")
+    count = _cell_count(prepared)
+
+    result = CellCursor(prepared, "A1").check_write(data, **options)
+    CellCursor(prepared, "Z99").check_write(data, **options)
+
+    assert result is None
+    assert _snapshot(prepared, "A1") == before
+    assert _cell_count(prepared) == count
+
+
+def test_check_write_does_not_change_the_data() -> None:
+    """The data keeps its attributes and objects."""
+    sheet = openpyxl.Workbook().active
+    font = Font(bold=True)
+    data = CellData(value="v", font=font, custom=1)
+    stored = data.font
+
+    CellCursor(sheet, "A1").check_write(data, ignore_unknown=True)
+
+    assert [name for name, _ in data.items()] == ["value", "font", "custom"]
+    assert data.font is stored
+
+
+@pytest.mark.parametrize("data", ["x", CellData()], ids=["value", "empty"])
+def test_check_write_rejects_merged_cells(
+    sheet: Worksheet,
+    data: object,
+) -> None:
+    """The merged state is part of the check."""
+    sheet.merge_cells("A1:B1")
+
+    CellCursor(sheet, "A1").check_write(data)
+    with pytest.raises(ValueError, match="only its top-left cell"):
+        CellCursor(sheet, "B1").check_write(data)
+
+
+def test_check_write_follows_the_cursor(sheet: Worksheet) -> None:
+    """The check uses the current position."""
+    sheet.merge_cells("B1:C1")
+    cursor = CellCursor(sheet, "A1")
+
+    cursor.check_write("x")
+    cursor.move(Offset(col=2))
+
+    with pytest.raises(ValueError, match="merged range"):
+        cursor.check_write("x")
+
+
+def test_check_write_flag_is_keyword_only(sheet: Worksheet) -> None:
+    """The flag cannot be passed by position."""
+    with pytest.raises(TypeError):
+        CellCursor(sheet, "A1").check_write("x", True)
+
+
+def test_a_passing_check_means_the_write_succeeds(
+    prepared: Worksheet,
+) -> None:
+    """Writing right after a successful check works."""
+    cursor = CellCursor(prepared, "A1")
+    data = CellData(value="new", font=Font(italic=True))
+
+    cursor.check_write(data)
+    cursor.write(data)
+
+    assert prepared["A1"].value == "new"
+    assert prepared["A1"].font.i is True
+
+
 # Merged cells
 
 
