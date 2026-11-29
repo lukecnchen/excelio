@@ -219,7 +219,14 @@ class CellCursor:
             TypeError: As described in ``check_write``.
             ValueError: As described in ``check_write``.
         """
-        snapshot = self._prepare(data, ignore_unknown)
+        self._apply(self._prepare(data, ignore_unknown))
+
+    # CellCursorTree also uses _prepare and _apply. It prepares every
+    # cell first, so that each one is checked only once and nothing is
+    # written unless all of them pass. Keep both callers in mind.
+
+    def _apply(self, snapshot: CellData) -> None:
+        """Write what ``_prepare`` returned, without checking it."""
         names = [name for name in _WRITE_ORDER if name in snapshot]
         if not names:
             # Reading sheet[...] would create the cell, so stop here.
