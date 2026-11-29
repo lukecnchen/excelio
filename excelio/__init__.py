@@ -7,6 +7,7 @@ __all__ = [
     "CellDataTree",
     "Coordinate",
     "Offset",
+    "Orm",
 ]
 
 from .cell_cursor import CellCursor
@@ -15,3 +16,4 @@ from .cell_data import CellData
 from .cell_data_tree import CellDataTree
 from .coordinate import Coordinate
 from .offset import Offset
+from .orm import Orm
