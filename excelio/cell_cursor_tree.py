@@ -343,6 +343,10 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
             error.add_note(f"while resolving {_describe(path)}")
             raise
 
+    # Orm also uses _describe, _cursors, _coordinates, and _plan. It
+    # relies on _plan returning the stored cursors, not copies of
+    # them. Keep that caller in mind.
+
     def _cursors(
         self,
         path: tuple[str, ...],
