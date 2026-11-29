@@ -167,13 +167,17 @@ class CellCursor:
         """
         return CellCursor(self._sheet, self._coordinate)
 
-    def write(self, data: object, *, ignore_unknown: bool = False) -> None:
+    def check_write(
+        self,
+        data: object,
+        *,
+        ignore_unknown: bool = False,
+    ) -> None:
         """
-        Write into the cell that the cursor points at.
+        Check that ``write`` would succeed, without writing anything.
 
-        Every check runs before the first change, so a failed write
-        leaves the cell as it was. The values are copied, so later
-        changes to ``data`` do not affect the cell.
+        The arguments and the errors are those of ``write``. The sheet
+        is not changed, and no cell is created.
 
         Args:
             data: A ``CellData``, whose attributes are all written, or
@@ -193,6 +197,47 @@ class CellCursor:
                 stored in a cell, such as NaN, infinity, a time with a
                 time zone, or a string with an illegal character.
         """
+        self._prepare(data, ignore_unknown)
+
+    def write(self, data: object, *, ignore_unknown: bool = False) -> None:
+        """
+        Write into the cell that the cursor points at.
+
+        Every check of ``check_write`` runs before the first change, so
+        a failed write leaves the cell as it was. The values are
+        copied, so later changes to ``data`` do not affect the cell.
+
+        Args:
+            data: A ``CellData``, whose attributes are all written, or
+                any other value, which is written as the cell value.
+            ignore_unknown: If true, attributes of a ``CellData`` that
+                a cell does not support are skipped instead of
+                raising an error.
+
+        Raises:
+            AttributeError: As described in ``check_write``.
+            TypeError: As described in ``check_write``.
+            ValueError: As described in ``check_write``.
+        """
+        self._apply(self._prepare(data, ignore_unknown))
+
+    # CellCursorTree also uses _prepare and _apply. It prepares every
+    # cell first, so that each one is checked only once and nothing is
+    # written unless all of them pass. Keep both callers in mind.
+
+    def _apply(self, snapshot: CellData) -> None:
+        """Write what ``_prepare`` returned, without checking it."""
+        names = [name for name in _WRITE_ORDER if name in snapshot]
+        if not names:
+            # Reading sheet[...] would create the cell, so stop here.
+            return
+
+        cell = self._sheet[self._coordinate]
+        for name in names:
+            setattr(cell, name, getattr(snapshot, name))
+
+    def _prepare(self, data: object, ignore_unknown: object) -> CellData:
+        """Check a write and return a copy of the data to write."""
         if not isinstance(ignore_unknown, bool):
             raise TypeError(
                 "ignore_unknown must be a bool, "
@@ -215,17 +260,9 @@ class CellCursor:
             )
         self._check_types(snapshot)
         self._check_not_merged()
-
-        names = [name for name in _WRITE_ORDER if name in snapshot]
-        if not names:
-            # Reading sheet[...] would create the cell, so stop here.
-            return
         if "value" in snapshot:
             check_cell_value(snapshot.value)
-
-        cell = self._sheet[self._coordinate]
-        for name in names:
-            setattr(cell, name, getattr(snapshot, name))
+        return snapshot
 
     @staticmethod
     def _check_types(snapshot: CellData) -> None:
