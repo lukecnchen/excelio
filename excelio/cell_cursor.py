@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Final
+from typing import (
+    Any,
+    Final,
+)
 
+from openpyxl.cell.cell import Cell
 from openpyxl.comments import Comment
 from openpyxl.styles import (
     Alignment,
@@ -19,6 +23,14 @@ from ._internal.cell_value import check_cell_value
 from .cell_data import CellData
 from .coordinate import Coordinate
 from .offset import Offset
+from .style_patch import (
+    AlignmentPatch,
+    BorderPatch,
+    FillPatch,
+    FontPatch,
+    ProtectionPatch,
+    StylePatch,
+)
 
 
 # The attributes that can be written, in the order they are written.
@@ -42,11 +54,11 @@ _WRITE_ORDER: Final[tuple[str, ...]] = (
 _ALLOWED_TYPES: Final[dict[str, tuple[type, ...]]] = {
     "hyperlink": (str, Hyperlink, type(None)),
     "number_format": (str,),
-    "font": (Font,),
-    "fill": (Fill,),
-    "border": (Border,),
-    "alignment": (Alignment,),
-    "protection": (Protection,),
+    "font": (Font, FontPatch),
+    "fill": (Fill, FillPatch),
+    "border": (Border, BorderPatch),
+    "alignment": (Alignment, AlignmentPatch),
+    "protection": (Protection, ProtectionPatch),
     "comment": (Comment, type(None)),
 }
 
@@ -63,6 +75,10 @@ class CellCursor:
     attribute that a ``CellData`` holds is written, and attributes it
     does not hold keep their current state. Any other value is written
     as the cell value only.
+
+    A style attribute may also be a ``StylePatch``, such as
+    ``FontPatch``. It changes only some settings of the style that the
+    cell has.
 
     A cursor may move onto every cell of a merged range, but only the
     top-left cell of the range can be written.
@@ -236,7 +252,13 @@ class CellCursor:
         for name in names:
             setattr(cell, name, getattr(snapshot, name))
 
-    def _prepare(self, data: object, ignore_unknown: object) -> CellData:
+    def _prepare(
+        self,
+        data: object,
+        ignore_unknown: object,
+        fallback: CellData | None = None,
+        pending: dict[tuple[Coordinate, str], Any] | None = None,
+    ) -> CellData:
         """Check a write and return a copy of the data to write."""
         if not isinstance(ignore_unknown, bool):
             raise TypeError(
@@ -262,7 +284,45 @@ class CellCursor:
         self._check_not_merged()
         if "value" in snapshot:
             check_cell_value(snapshot.value)
+        self._resolve_patches(
+            snapshot, fallback, {} if pending is None else pending
+        )
         return snapshot
+
+    def _resolve_patches(
+        self,
+        snapshot: CellData,
+        fallback: CellData | None,
+        pending: dict[tuple[Coordinate, str], Any],
+    ) -> None:
+        """
+        Replace every patch of a snapshot by the style it results in.
+
+        A patch starts from the style that an earlier item of the same
+        write gives the cell, then from the style of the cell, and from
+        ``fallback`` if the cell has none. ``pending`` collects the
+        styles of this write.
+        """
+        for name, value in list(snapshot.items()):
+            if name not in _ALLOWED_TYPES or name in ("hyperlink", "comment"):
+                continue
+            key = (self._coordinate, name)
+            if isinstance(value, StylePatch):
+                if key in pending:
+                    base = pending[key]
+                else:
+                    # sheet[...] would create the cell, so look it up.
+                    position = (self._coordinate.row, self._coordinate.col)
+                    cell = self._sheet._cells.get(position) or Cell(
+                        self._sheet
+                    )
+                    if fallback is not None and name not in CellData(cell):
+                        base = fallback.get(name, getattr(cell, name))
+                    else:
+                        base = getattr(cell, name)
+                value = value.apply(base)
+                setattr(snapshot, name, value)
+            pending[key] = value
 
     @staticmethod
     def _check_types(snapshot: CellData) -> None:

@@ -1,14 +1,20 @@
 """excelio: read and write Excel (.xlsx) files."""
 
 __all__ = [
+    "AlignmentPatch",
+    "BorderPatch",
     "CellCursor",
     "CellCursorTree",
     "CellData",
     "CellDataTree",
     "Coordinate",
+    "FillPatch",
+    "FontPatch",
     "Offset",
     "Orm",
     "OrmBook",
+    "ProtectionPatch",
+    "StylePatch",
 ]
 
 from .cell_cursor import CellCursor
@@ -19,3 +25,11 @@ from .coordinate import Coordinate
 from .offset import Offset
 from .orm import Orm
 from .orm_book import OrmBook
+from .style_patch import (
+    AlignmentPatch,
+    BorderPatch,
+    FillPatch,
+    FontPatch,
+    ProtectionPatch,
+    StylePatch,
+)

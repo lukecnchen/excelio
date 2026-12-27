@@ -95,6 +95,10 @@ class Orm:
     so writing only a value into a cell that was written before
     keeps the styles of that earlier write.
 
+    A ``StylePatch``, such as ``FontPatch``, counts as data that sets
+    the attribute. It starts from the style of the target cell, or
+    from the default style if the cell has none.
+
     Merged ranges, row heights, data validation, and conditional
     formatting belong to the worksheet, not to cells, so they are not
     copied.
@@ -395,7 +399,11 @@ class Orm:
     ) -> list[tuple[CellCursor, CellData]]:
         """Check a write and return each cursor with what to write."""
         matched = self._tree._plan(
-            data, ignore_extra, ignore_missing, ignore_unknown
+            data,
+            ignore_extra,
+            ignore_missing,
+            ignore_unknown,
+            self._default_styles,
         )
         # _plan returns the cursors stored in the tree, so they can be
         # found again while walking the tree.
