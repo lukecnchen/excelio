@@ -5,6 +5,76 @@ Excel IO
 
 - Python 3.13 or later
 
+## Usage
+
+`OrmBook` loads an `.xlsx` template and a mapping that tells where each value goes.
+
+`mapping.json`:
+
+```json
+{
+    "orms": [
+        {
+            "name": "maintenance_log",
+            "worksheet_name": "Maintenance Log",
+            "step": "row=1",
+            "tree": {
+                "date": "A2",
+                "description": "col=1",
+                "cost": "col=1"
+            }
+        }
+    ]
+}
+```
+
+Python:
+
+```python
+import excelio
+
+book = excelio.OrmBook("template.xlsx", "mapping.json")
+log = book.orm("maintenance_log")
+
+records = [
+    {"date": "2026-01-15", "description": "Replaced bearing", "cost": 2500},
+    {"date": "2026-03-08", "description": "Replaced seal ring", "cost": 600},
+]
+for record in records:
+    log.write(record)
+    log.next()
+
+book.save("output.xlsx")
+```
+
+### Mapping
+
+Every entry of `orms` needs these keys:
+
+| Key | Meaning |
+|---|---|
+| `name` | The name passed to `book.orm()`. It must be unique. |
+| `worksheet_name` | The title of a worksheet in the template. |
+| `step` | How far `next()` and `prev()` move, such as `"row=1"`. Use `null` for no movement. |
+| `tree` | The position of every value. It may be nested. |
+
+A position in `tree` is either a cell such as `"A2"`, or a movement from the position before it such as `"col=1"` or `"row=1,col=-2"`. The first position must be a cell. Positions are resolved in the order in which they are written.
+
+A `dict` with the same content can be passed instead of a file path.
+
+### Writing
+
+- The data passed to `write()` has the same nesting as `tree`. Keys that are left out get no value, and `None` empties a cell.
+- The styles of the cells where an `Orm` starts, such as fonts and borders, are also applied to the cells written after moving, unless those cells already have their own.
+- Use `excelio.CellData` to set a style together with a value, for example `excelio.CellData(value=63, font=Font(bold=True))`, where `Font` comes from `openpyxl.styles`.
+- Each call of `book.orm()` returns a new `Orm` at the starting position.
+
+### Limitations
+
+- Only `.xlsx` files are loaded and saved, and `save()` cannot overwrite the template.
+- The workbook is processed by openpyxl, so content that openpyxl does not support is lost. Images are lost unless Pillow is installed.
+- Reading values from a workbook is not supported yet.
+
 ## Build the wheel
 
 Run these commands in the project root. An internet connection may be required.
@@ -47,6 +117,7 @@ The dependencies must already be installed.
 
 ```python
 import sys
+
 sys.path.append("/path/to/excelio")  # project root
 
 import excelio
