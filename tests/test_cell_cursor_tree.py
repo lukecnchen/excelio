@@ -1497,10 +1497,10 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
     def count_prepare(
         self: CellCursor,
         data: object,
-        ignore_unknown: object,
+        *args: object,
     ) -> CellData:
         counts["prepare"] += 1
-        return prepare(self, data, ignore_unknown)
+        return prepare(self, data, *args)
 
     def count_apply(self: CellCursor, snapshot: CellData) -> None:
         counts["apply"] += 1

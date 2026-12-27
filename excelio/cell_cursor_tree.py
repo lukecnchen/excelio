@@ -6,12 +6,17 @@ from collections.abc import (
     Iterator,
     Mapping,
 )
-from typing import Final
+from typing import (
+    Any,
+    Final,
+    cast,
+)
 
 from openpyxl.worksheet.worksheet import Worksheet
 
 from .cell_cursor import CellCursor
 from .cell_data import CellData
+from .cell_data_tree import CellDataTree
 from .coordinate import Coordinate
 from .offset import Offset
 
@@ -375,6 +380,7 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
         ignore_extra: object,
         ignore_missing: object,
         ignore_unknown: object,
+        defaults: CellDataTree | None = None,
     ) -> list[tuple[CellCursor, CellData]]:
         """Check a write and return each cursor with its snapshot."""
         flags = {
@@ -393,7 +399,7 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
                 f"not {type(data).__name__}"
             )
         plan: list[tuple[CellCursor, CellData]] = []
-        self._match(data, (), plan, **flags)
+        self._match(data, (), plan, defaults, {}, **flags)
         return plan
 
     def _match(
@@ -401,6 +407,8 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
         data: Mapping[object, object],
         path: tuple[str, ...],
         plan: list[tuple[CellCursor, CellData]],
+        defaults: CellDataTree | None,
+        pending: dict[tuple[Coordinate, str], Any],
         *,
         ignore_extra: bool,
         ignore_missing: bool,
@@ -441,6 +449,10 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
                     item,
                     here,
                     plan,
+                    None
+                    if defaults is None
+                    else cast("CellDataTree", defaults[key]),
+                    pending,
                     ignore_extra=ignore_extra,
                     ignore_missing=ignore_missing,
                     ignore_unknown=ignore_unknown,
@@ -452,7 +464,14 @@ class CellCursorTree(Mapping[str, "CellCursor | CellCursorTree"]):
                     "but a subtree of data"
                 )
             try:
-                snapshot = target._prepare(item, ignore_unknown)
+                snapshot = target._prepare(
+                    item,
+                    ignore_unknown,
+                    None
+                    if defaults is None
+                    else cast("CellData", defaults[key]),
+                    pending,
+                )
             except _CELL_ERRORS as error:
                 error.add_note(f"while checking {_describe(here)}")
                 raise
