@@ -1,0 +1,170 @@
+[
+    {
+        "month": "2025-01",
+        "temperature": 42,
+        "voltage": 12.1,
+        "rotation_speed": 1510,
+        "water_flow": 102
+    },
+    {
+        "month": "2025-02",
+        "temperature": 43,
+        "voltage": 12.0,
+        "rotation_speed": 1500,
+        "water_flow": 101
+    },
+    {
+        "month": "2025-03",
+        "temperature": 45,
+        "voltage": 12.1,
+        "rotation_speed": 1495,
+        "water_flow": 99
+    },
+    {
+        "month": "2025-04",
+        "temperature": 46,
+        "voltage": 11.9,
+        "rotation_speed": 1505,
+        "water_flow": 100
+    },
+    {
+        "month": "2025-05",
+        "temperature": 49,
+        "voltage": 11.8,
+        "rotation_speed": 1480,
+        "water_flow": 98
+    },
+    {
+        "month": "2025-06",
+        "temperature": 55,
+        "voltage": 12.0,
+        "rotation_speed": 1470,
+        "water_flow": 97
+    },
+    {
+        "month": "2025-07",
+        "temperature": 63,
+        "voltage": 11.9,
+        "rotation_speed": 1430,
+        "water_flow": 94
+    },
+    {
+        "month": "2025-08",
+        "temperature": 44,
+        "voltage": 12.1,
+        "rotation_speed": 1500,
+        "water_flow": 96
+    },
+    {
+        "month": "2025-09",
+        "temperature": 43,
+        "voltage": 12.0,
+        "rotation_speed": 1490,
+        "water_flow": 78
+    },
+    {
+        "month": "2025-10",
+        "temperature": 42,
+        "voltage": 12.0,
+        "rotation_speed": 1495,
+        "water_flow": 97
+    },
+    {
+        "month": "2025-11",
+        "temperature": 42,
+        "voltage": 12.1,
+        "rotation_speed": 1500,
+        "water_flow": 99
+    },
+    {
+        "month": "2025-12",
+        "temperature": 40,
+        "voltage": 12.0,
+        "rotation_speed": 1505,
+        "water_flow": 101
+    },
+    {
+        "month": "2026-01",
+        "temperature": 41,
+        "voltage": 12.1,
+        "rotation_speed": 1508,
+        "water_flow": 103
+    },
+    {
+        "month": "2026-02",
+        "temperature": 42,
+        "voltage": 12.0,
+        "rotation_speed": 1502,
+        "water_flow": 102
+    },
+    {
+        "month": "2026-03",
+        "temperature": 44,
+        "voltage": 12.1,
+        "rotation_speed": 1497,
+        "water_flow": 101
+    },
+    {
+        "month": "2026-04",
+        "temperature": 47,
+        "voltage": 11.9,
+        "rotation_speed": 1490,
+        "water_flow": 100
+    },
+    {
+        "month": "2026-05",
+        "temperature": 51,
+        "voltage": 12.0,
+        "rotation_speed": 1482,
+        "water_flow": 98
+    },
+    {
+        "month": "2026-06",
+        "temperature": 56,
+        "voltage": 11.9,
+        "rotation_speed": 1475,
+        "water_flow": 96
+    },
+    {
+        "month": "2026-07",
+        "temperature": 61,
+        "voltage": 11.8,
+        "rotation_speed": 1450,
+        "water_flow": 92
+    },
+    {
+        "month": "2026-08",
+        "temperature": 52,
+        "voltage": 12.0,
+        "rotation_speed": 1485,
+        "water_flow": 95
+    },
+    {
+        "month": "2026-09",
+        "temperature": 46,
+        "voltage": 12.1,
+        "rotation_speed": 1495,
+        "water_flow": 99
+    },
+    {
+        "month": "2026-10",
+        "temperature": 43,
+        "voltage": 12.0,
+        "rotation_speed": 1500,
+        "water_flow": 101
+    },
+    {
+        "month": "2026-11",
+        "temperature": 42,
+        "voltage": 11.3,
+        "rotation_speed": 1498,
+        "water_flow": 100
+    },
+    {
+        "month": "2026-12",
+        "temperature": 40,
+        "voltage": 12.1,
+        "rotation_speed": 1505,
+        "water_flow": 102
+    }
+]

@@ -152,6 +152,14 @@ book.save("output.xlsx")
 - The workbook is processed by openpyxl, so content that openpyxl does not support is lost. Images are lost unless Pillow is installed.
 - Reading values from a workbook is not supported yet.
 
+## Examples
+
+[examples/equipment_inspection_record](examples/equipment_inspection_record) fills an equipment inspection template from JSON data. Run it in the project root:
+
+```bash
+python examples/equipment_inspection_record/equipment_inspection_record.py
+```
+
 ## Build the wheel
 
 Run these commands in the project root. An internet connection may be required.

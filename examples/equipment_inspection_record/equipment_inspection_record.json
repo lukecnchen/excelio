@@ -1,0 +1,85 @@
+{
+    "orms": [
+        {
+            "name": "basic_info",
+            "worksheet_name": "Basic Info",
+            "step": null,
+            "tree": {
+                "equipment_name": "B2",
+                "equipment_id": "row=1",
+                "model": "row=1",
+                "manufacturer": "row=1",
+                "serial_number": "row=1",
+                "location": "row=1",
+                "department": "row=1",
+                "person_in_charge": "row=1",
+                "commission_date": "row=1",
+                "status": "row=1"
+            }
+        },
+        {
+            "name": "maintenance_log",
+            "worksheet_name": "Maintenance Log",
+            "step": "row=1",
+            "tree": {
+                "date": "A2",
+                "issue_description": "col=1",
+                "action_taken": "col=1",
+                "technician": "col=1",
+                "cost": "col=1"
+            }
+        },
+        {
+            "name": "periodic_measurement_headers",
+            "worksheet_name": "Periodic Measurements",
+            "step": "row=7",
+            "tree": {
+                "year": "A1",
+                "headers": {
+                    "item": "row=1",
+                    "unit": "col=1",
+                    "lower_limit": "col=1",
+                    "upper_limit": "col=1"
+                },
+                "items": {
+                    "temperature": {
+                        "name": "col=-3,row=1",
+                        "unit": "col=1",
+                        "lower_limit": "col=1",
+                        "upper_limit": "col=1"
+                    },
+                    "voltage": {
+                        "name": "col=-3,row=1",
+                        "unit": "col=1",
+                        "lower_limit": "col=1",
+                        "upper_limit": "col=1"
+                    },
+                    "rotation_speed": {
+                        "name": "col=-3,row=1",
+                        "unit": "col=1",
+                        "lower_limit": "col=1",
+                        "upper_limit": "col=1"
+                    },
+                    "water_flow": {
+                        "name": "col=-3,row=1",
+                        "unit": "col=1",
+                        "lower_limit": "col=1",
+                        "upper_limit": "col=1"
+                    }
+                }
+            }
+        },
+        {
+            "name": "periodic_measurement_data",
+            "worksheet_name": "Periodic Measurements",
+            "step": "col=1",
+            "tree": {
+                "month": "E2",
+                "temperature": "row=1",
+                "voltage": "row=1",
+                "rotation_speed": "row=1",
+                "water_flow": "row=1"
+            }
+        }
+    ]
+}
