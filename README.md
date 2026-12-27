@@ -1,9 +1,21 @@
 # excelio
-Excel IO
+
+Write data into the cells of an Excel (`.xlsx`) template, at the positions given by a JSON mapping, while keeping the styles of the template.
 
 ## Requirements
 
 - Python 3.13 or later
+- openpyxl 3.1 or later, below 4 (installed automatically by pip)
+
+## Installation
+
+With pip and git:
+
+```bash
+python -m pip install "git+https://github.com/lukecnchen/excelio.git@v0.1.0"
+```
+
+For a machine without internet access, see [Offline installation](#offline-installation).
 
 ## Usage
 
@@ -68,6 +80,35 @@ A `dict` with the same content can be passed instead of a file path.
 - The styles of the cells where an `Orm` starts, such as fonts and borders, are also applied to the cells written after moving, unless those cells already have their own.
 - Use `excelio.CellData` to set a style together with a value, for example `excelio.CellData(value=63, font=Font(bold=True))`, where `Font` comes from `openpyxl.styles`.
 - Each call of `book.orm()` returns a new `Orm` at the starting position.
+
+### Moving an `Orm`
+
+| Method | What it does |
+|---|---|
+| `next(n=1)` | Move forward by `step`, `n` times. |
+| `prev(n=1)` | Move back by `step`, `n` times. |
+| `move(offset)` | Move by any `excelio.Offset`, such as `excelio.Offset(row=6)`. |
+| `copy()` | Return an `Orm` at the same position that moves on its own. |
+| `check_write(data)` | Raise the error that `write(data)` would raise, without writing. |
+
+A move that would leave the worksheet raises `ValueError`, and nothing moves.
+
+### Text that starts with `=`
+
+A string that starts with `=` is stored as a formula, which Excel runs when the file is opened. Be careful with data that comes from other people. To keep such a string as text, change the type of the cell after writing it:
+
+```python
+import excelio
+
+book = excelio.OrmBook("template.xlsx", "mapping.json")
+log = book.orm("maintenance_log")
+
+log.write({"description": "=1+1"})
+cell = log.sheet[log.tree["description"].coordinate]
+cell.data_type = "s"
+
+book.save("output.xlsx")
+```
 
 ### Changing part of a style
 
@@ -149,7 +190,13 @@ python -m pip install --no-index --find-links wheelhouse/ excelio
 
 ## Use without installing
 
-The dependencies must already be installed.
+The dependency must already be installed:
+
+```bash
+python -m pip install "openpyxl>=3.1,<4"
+```
+
+Then add the project root to the path:
 
 ```python
 import sys
@@ -158,3 +205,7 @@ sys.path.append("/path/to/excelio")  # project root
 
 import excelio
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
