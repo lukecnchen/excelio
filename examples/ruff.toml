@@ -1,0 +1,9 @@
+extend = "../pyproject.toml"
+
+[lint]
+# D212 conflicts with D213; TID251 bans sys.path, which scripts need.
+ignore = ["D212", "TID251"]
+
+[lint.isort]
+# Allow one blank line before sys.path.append (see coding_style.md).
+lines-after-imports = -1

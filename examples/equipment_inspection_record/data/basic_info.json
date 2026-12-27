@@ -1,0 +1,14 @@
+[
+    {
+        "equipment_name": "Cooling Circulation Pump",
+        "equipment_id": "EQ-PUMP-001",
+        "model": "CP-200A",
+        "manufacturer": "Example Machinery Co., Ltd.",
+        "serial_number": "SN-20240315-007",
+        "location": "Building A, 1F Machine Room",
+        "department": "Equipment Maintenance",
+        "person_in_charge": "Alex Wang",
+        "commission_date": "2024-04-01",
+        "status": "In Service"
+    }
+]

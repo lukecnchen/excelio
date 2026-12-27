@@ -1,0 +1,37 @@
+[
+    {
+        "year": 2025,
+        "headers": {
+            "item": "Item",
+            "unit": "Unit",
+            "lower_limit": "Lower Limit",
+            "upper_limit": "Upper Limit"
+        },
+        "items": {
+            "temperature": {
+                "name": "Temperature",
+                "unit": "°C",
+                "lower_limit": 20,
+                "upper_limit": 60
+            },
+            "voltage": {
+                "name": "Voltage",
+                "unit": "V",
+                "lower_limit": 11.4,
+                "upper_limit": 12.6
+            },
+            "rotation_speed": {
+                "name": "Rotation Speed",
+                "unit": "RPM",
+                "lower_limit": 1000,
+                "upper_limit": 2000
+            },
+            "water_flow": {
+                "name": "Water Flow",
+                "unit": "L/min",
+                "lower_limit": 80,
+                "upper_limit": 120
+            }
+        }
+    }
+]
