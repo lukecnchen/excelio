@@ -1,0 +1,9 @@
+# Normalize line endings: LF in both the repository and the working tree
+* text=auto eol=lf
+
+# Windows batch files need CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: no line-ending conversion, no text diff
+*.xlsx binary
