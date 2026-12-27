@@ -219,3 +219,6 @@ __marimo__/
 
 # Local experiments (not tracked)
 /playground/
+
+# Files written by the examples
+/examples/**/*_output.xlsx
