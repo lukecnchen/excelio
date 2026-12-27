@@ -69,6 +69,42 @@ A `dict` with the same content can be passed instead of a file path.
 - Use `excelio.CellData` to set a style together with a value, for example `excelio.CellData(value=63, font=Font(bold=True))`, where `Font` comes from `openpyxl.styles`.
 - Each call of `book.orm()` returns a new `Orm` at the starting position.
 
+### Changing part of a style
+
+A style object such as `Font` replaces the whole style of a cell, so the settings it does not give are lost. A patch changes only the settings you name and keeps the others.
+
+```python
+import excelio
+
+book = excelio.OrmBook("template.xlsx", "mapping.json")
+log = book.orm("maintenance_log")
+
+red_bold = excelio.FontPatch(color="00FF0000", bold=True)
+log.write(
+    {
+        "date": "2026-05-20",
+        "description": "Replaced motor",
+        "cost": excelio.CellData(value=18000, font=red_bold),
+    }
+)
+
+book.save("output.xlsx")
+```
+
+| Patch | `CellData` attribute | Settings of the openpyxl class |
+|---|---|---|
+| `FontPatch` | `font` | `Font` |
+| `FillPatch` | `fill` | `PatternFill` or `GradientFill` |
+| `BorderPatch` | `border` | `Border` |
+| `AlignmentPatch` | `alignment` | `Alignment` |
+| `ProtectionPatch` | `protection` | `Protection` |
+
+- A patch starts from the style that the cell already has. `Orm.write()` uses the style of the starting cell for a cell that has none.
+- A side of a border can be a `dict`, which keeps the other settings of that side: `excelio.BorderPatch(bottom={"style": "thin"})`.
+- A color of a fill is only visible with a fill type: `excelio.FillPatch(fill_type="solid", fgColor="00FFFF00")`.
+- A misspelled name or a value that is not allowed raises an error when the patch is created.
+- A number format is a plain string, so there is no patch for it.
+
 ### Limitations
 
 - Only `.xlsx` files are loaded and saved, and `save()` cannot overwrite the template.
